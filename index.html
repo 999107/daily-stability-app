@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#078b84" />
+  <meta name="description" content="每日稳定完成系统，手机打卡和当前下一步提醒。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="每日稳定" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <title>每日稳定完成系统</title>
+  <style>
+    :root {
+      --bg: #eff8f6;
+      --surface: #ffffff;
+      --surface-2: #f8fcfb;
+      --ink: #102326;
+      --muted: #5b7074;
+      --line: #c9ddda;
+      --line-2: #e4efed;
+      --teal: #078b84;
+      --teal-dark: #075e59;
+      --mint: #d9f3ef;
+      --amber: #d8922b;
+      --red: #a34141;
+      --shadow: 0 12px 36px rgba(12, 64, 61, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Arial Unicode MS", Arial, sans-serif;
+      letter-spacing: 0;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(7, 139, 132, 0.12), rgba(255, 255, 255, 0) 320px),
+        var(--bg);
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 22px 18px 36px;
+    }
+
+    .topbar {
+      margin: 0 0 12px;
+      padding: 0 0 10px;
+      border-bottom: 1px solid rgba(7, 139, 132, 0.16);
+      background: transparent;
+    }
+
+    .topbar-inner {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+    }
+
+    .rule {
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      padding: 8px 12px;
+      border: 1px solid rgba(7, 139, 132, 0.28);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.84);
+      color: var(--teal-dark);
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .headline {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+      margin-top: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 46px);
+      line-height: 1.02;
+      font-weight: 900;
+    }
+
+    .date {
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 750;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .metric {
+      min-height: 62px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .metric-value {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 7px;
+      color: var(--teal-dark);
+      font-size: 25px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .metric-value small {
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .progress-track {
+      height: 7px;
+      margin-top: 8px;
+      border-radius: 999px;
+      background: #e3f0ee;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--teal), #33b9ac);
+      transition: width 180ms ease;
+    }
+
+    .focus-strip {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .focus-card {
+      padding: 9px 11px;
+      border: 1px solid rgba(7, 139, 132, 0.28);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .focus-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 850;
+      line-height: 1;
+    }
+
+    .focus-value {
+      margin-top: 6px;
+      color: var(--teal-dark);
+      font-size: 17px;
+      font-weight: 920;
+      line-height: 1.25;
+    }
+
+    .focus-card.ready {
+      border-color: rgba(7, 139, 132, 0.46);
+      background: #e7f7f4;
+    }
+
+    .next-step-card {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border: 2px solid rgba(7, 139, 132, 0.44);
+      border-radius: 8px;
+      background: #e7f7f4;
+    }
+
+    .next-step-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .next-step-value {
+      margin-top: 6px;
+      color: var(--teal-dark);
+      font-size: clamp(22px, 3.4vw, 29px);
+      font-weight: 950;
+      line-height: 1.2;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .icon-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 42px;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--teal-dark);
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .icon-button:hover {
+      border-color: rgba(7, 139, 132, 0.42);
+      background: #f4fbfa;
+    }
+
+    .icon-button.danger {
+      color: var(--red);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .sections {
+      display: grid;
+      gap: 12px;
+    }
+
+    .section {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .section.active {
+      border-color: rgba(7, 139, 132, 0.72);
+      box-shadow: 0 16px 44px rgba(7, 94, 89, 0.16);
+    }
+
+    .section-side {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 164px;
+      padding: 16px 12px;
+      background: linear-gradient(180deg, var(--teal), var(--teal-dark));
+      color: #fff;
+      text-align: center;
+    }
+
+    .period {
+      font-size: 27px;
+      font-weight: 900;
+      line-height: 1.05;
+    }
+
+    .core {
+      margin-top: 12px;
+      padding: 8px 6px;
+      border: 1px solid rgba(255, 255, 255, 0.48);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.14);
+      font-size: 17px;
+      font-weight: 820;
+      line-height: 1.2;
+    }
+
+    .now-badge {
+      width: fit-content;
+      margin: 0 auto 10px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--teal-dark);
+      font-size: 13px;
+      font-weight: 920;
+      line-height: 1;
+    }
+
+    .section-body {
+      padding: 14px;
+    }
+
+    .group {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(250px, 0.82fr);
+      gap: 14px;
+      padding: 0 0 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--line-2);
+    }
+
+    .group:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      min-height: 26px;
+      margin-bottom: 8px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--mint);
+      color: var(--teal-dark);
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .tasks {
+      display: grid;
+      gap: 8px;
+    }
+
+    .task {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      min-height: 30px;
+      cursor: pointer;
+    }
+
+    .task input {
+      width: 24px;
+      height: 24px;
+      margin: 2px 0 0;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+
+    .task-text {
+      font-size: 18px;
+      font-weight: 760;
+      line-height: 1.34;
+    }
+
+    .task-note {
+      margin: 2px 0 0 38px;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 650;
+      line-height: 1.36;
+    }
+
+    .task.done .task-text {
+      color: #5d7475;
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      text-decoration-color: rgba(7, 139, 132, 0.35);
+    }
+
+    .reminder-item {
+      min-height: 30px;
+      padding: 8px 10px;
+      border-left: 4px solid var(--teal);
+      border-radius: 8px;
+      background: var(--surface-2);
+    }
+
+    .reminder-note {
+      margin-left: 0;
+      padding-left: 14px;
+    }
+
+    .star {
+      color: var(--amber);
+      font-weight: 950;
+    }
+
+    .key-badge {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 7px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: #fff3db;
+      color: #9c6316;
+      font-size: 12px;
+      font-weight: 920;
+      vertical-align: 2px;
+    }
+
+    .meaning {
+      color: #24464a;
+      font-size: 16px;
+      font-weight: 720;
+      line-height: 1.42;
+    }
+
+    .meaning p {
+      margin: 0 0 6px;
+    }
+
+    .meaning p:last-child {
+      margin-bottom: 0;
+    }
+
+    .quote {
+      color: var(--teal-dark);
+      font-weight: 900;
+    }
+
+    .side-panel {
+      display: grid;
+      gap: 12px;
+    }
+
+    .panel {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-title {
+      margin: 0 0 10px;
+      color: var(--teal-dark);
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .tiny-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .today-lines {
+      display: grid;
+      gap: 6px;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .status {
+      min-height: 20px;
+      margin-top: 8px;
+      color: var(--teal-dark);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .footer {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 760;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 880px) {
+      .app {
+        padding: 18px 12px 28px;
+      }
+
+      .topbar {
+        margin: 0 0 10px;
+        padding: 0 0 8px;
+      }
+
+      .headline {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+
+      .date {
+        text-align: left;
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .focus-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .side-panel {
+        position: static;
+        grid-row: 1;
+      }
+
+      .section {
+        grid-template-columns: 96px minmax(0, 1fr);
+      }
+
+      .section-side {
+        min-height: 138px;
+        padding: 12px 8px;
+      }
+
+      .period {
+        font-size: 24px;
+      }
+
+      .core {
+        font-size: 14px;
+      }
+
+      .section-body {
+        padding: 12px;
+      }
+
+      .group {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .task-text {
+        font-size: 17px;
+      }
+
+      .meaning {
+        font-size: 15px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .rule {
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+
+      .metrics {
+        gap: 8px;
+      }
+
+      .metric {
+        min-height: 58px;
+        padding: 9px 10px;
+      }
+
+      .metric-value {
+        font-size: 23px;
+      }
+
+      .next-step-card {
+        padding: 9px 10px;
+      }
+
+      .next-step-value {
+        font-size: 22px;
+      }
+
+      .section {
+        grid-template-columns: 78px minmax(0, 1fr);
+      }
+
+      .period {
+        font-size: 22px;
+      }
+
+      .core {
+        font-size: 13px;
+        padding: 7px 4px;
+      }
+
+      .task {
+        grid-template-columns: 26px minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      .task input {
+        width: 22px;
+        height: 22px;
+      }
+
+      .task-text {
+        font-size: 16px;
+      }
+
+      .task-note {
+        margin-left: 34px;
+        font-size: 14px;
+      }
+
+      .actions {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="rule">【每天固定时间起床和睡觉，睡前起后30min不看屏幕】</div>
+        <div class="headline">
+          <h1>每日稳定完成系统</h1>
+          <div class="date" id="todayText"></div>
+        </div>
+        <div class="metrics">
+          <section class="metric">
+            <div class="metric-label">今日完成度</div>
+            <div class="metric-value"><span id="doneCount">0</span><small>/ <span id="totalCount">0</span> 项</small></div>
+            <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+          </section>
+          <section class="metric">
+            <div class="metric-label">连续完成天数</div>
+            <div class="metric-value"><span id="streakCount">0</span><small>天</small></div>
+          </section>
+        </div>
+        <section class="next-step-card" aria-live="polite">
+          <div class="next-step-label">现在只做下一件事</div>
+          <div class="next-step-value" id="nextStepText"></div>
+        </section>
+        <div class="focus-strip">
+          <section class="focus-card" id="currentFocusCard">
+            <div class="focus-label">当前时段</div>
+            <div class="focus-value" id="currentFocusText"></div>
+          </section>
+          <section class="focus-card" id="minimumCard">
+            <div class="focus-label">最低完成线</div>
+            <div class="focus-value"><span id="essentialDone">0</span>/<span id="essentialTotal">0</span> 个关键项</div>
+          </section>
+        </div>
+        <div class="actions">
+          <button class="icon-button danger" type="button" id="resetButton" title="清空今日勾选" aria-label="清空今日勾选">↺ 清空</button>
+        </div>
+        <div class="status" id="statusText"></div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <div class="sections" id="sections"></div>
+
+      <aside class="side-panel">
+        <section class="panel">
+          <h2 class="panel-title">今日记录</h2>
+          <div class="today-lines">
+            <div id="recordLineA"></div>
+            <div id="recordLineB"></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const tasks = [
+      {
+        key: "morning",
+        period: "早上",
+        core: "核心\n早到 + 早餐",
+        focus: "早到 + 早餐",
+        groups: [
+          {
+            meaning: ["启动稳定感", "作用：一天不慌，情绪基调稳"],
+            items: [
+              { id: "morning_pods", text: "⭐ English Pods 2个", essential: true },
+              { id: "morning_arrive", text: "提前20分钟到单位", essential: true },
+              { id: "morning_breakfast", text: "吃早餐10分钟（不刷手机）" }
+            ]
+          }
+        ]
+      },
+      {
+        key: "work",
+        period: "上班",
+        checkable: false,
+        focus: "打工ing，认真做事，放松深呼吸",
+        groups: [
+          {
+            meaning: ["（抗焦虑隐藏神器）", "作用：降低紧绷和头痛；30秒就够", "（不多开战线）"],
+            items: [
+              {
+                id: "work_face",
+                text: "放松脸 3 次",
+                note: "（松眉头 + 松肩膀 + 张开下巴 + 深呼吸）"
+              }
+            ]
+          },
+          {
+            meaning: ["作用：防止注意力碎片化"],
+            items: [{ id: "work_focus", text: "专心 1－2 件最重要的事" }]
+          },
+          {
+            meaning: ["（不解释、不内耗）", "阻断情绪对抗反应", "记住一句话：👉 工作目标是“完成”，不是“证明自己”。"],
+            items: [{ id: "work_feedback", text: "被批评/被提醒时 →\n只说：「好，我改一下」" }]
+          },
+          {
+            meaning: [],
+            items: [{ id: "work_attention", text: "不过度关注他人" }]
+          }
+        ]
+      },
+      {
+        key: "evening_recover",
+        period: "晚上",
+        core: "核心\n下班恢复",
+        focus: "先恢复，再学习",
+        groups: [
+          {
+            meaning: ["强行切换模式：", "作用（释放压力）👉 到这里，大脑从“工作模式”→“恢复模式”"],
+            items: [
+              { id: "evening_shower", text: "⭐ 回家后立刻卸妆/洗澡", essential: true },
+              { id: "evening_exercise", text: "⭐ 运动 20－30 分钟", note: "（走路/拉伸/瑜伽都算）", essential: true }
+            ]
+          },
+          {
+            meaning: ["作用：恢复自信感"],
+            items: [
+              { id: "evening_review_pods", text: "复习 English Pods 2个/piggy一课" },
+              { id: "evening_outline", text: "outline 1页" },
+              { id: "evening_read", text: "读20页书/看一篇论文" },
+              { id: "evening_stock", text: "股票复盘：1只+3行：趋势/关键位/明日预案" },
+              { id: "evening_trade_plan", text: "模拟盘预案/操作：10分钟" },
+              { id: "evening_album", text: "相册删除：5张" }
+            ]
+          }
+        ]
+      },
+      {
+        key: "reward",
+        period: "晚上",
+        core: "奖励区",
+        focus: "可选奖励",
+        groups: [
+          {
+            meaning: ["作用：", "•释放焦虑激素", "•找回生活控制感", "•改善睡眠"],
+            items: [
+              { id: "reward_hobby", text: "放松/兴趣时间 20－30 分钟（可选）：\n画画·绣花·拼装·看剧" }
+            ]
+          }
+        ]
+      },
+      {
+        key: "sleep",
+        period: "睡前",
+        core: "核心\n早躺床",
+        focus: "早躺床",
+        groups: [
+          {
+            meaning: ["作用：", "恢复记忆力的关键动作", "（不超过3分钟）"],
+            items: [
+              { id: "sleep_stretch", text: "拉伸/颈肩放松:\n转肩 + 拉脖子 + 按太阳穴" },
+              { id: "sleep_lie_down", text: "22:30前躺下（躺着就算）", essential: true },
+              { id: "sleep_recall", text: "⭐ 睡前回想：今天做了哪3件事\n一个细节（比如一句话/一个判断）", essential: true },
+              { id: "sleep_closing", text: "“结束信号”（closing ritual）：睡前最后一句（在心里）： “今天已经结束了，明天再处理。”" }
+            ]
+          }
+        ]
+      }
+    ];
+
+    function isCheckable(item, section, group) {
+      return section.checkable !== false && group.checkable !== false && item.checkable !== false;
+    }
+
+    function checkableItems() {
+      return tasks.flatMap(section =>
+        section.groups.flatMap(group =>
+          group.items
+            .filter(item => isCheckable(item, section, group))
+            .map(item => ({ ...item, period: section.period }))
+        )
+      );
+    }
+
+    const totalTasks = checkableItems().length;
+    const storagePrefix = "dailyStabilitySystem.v1";
+    const sectionsEl = document.getElementById("sections");
+    const doneCountEl = document.getElementById("doneCount");
+    const totalCountEl = document.getElementById("totalCount");
+    const streakCountEl = document.getElementById("streakCount");
+    const progressFillEl = document.getElementById("progressFill");
+    const todayTextEl = document.getElementById("todayText");
+    const statusTextEl = document.getElementById("statusText");
+    const recordLineAEl = document.getElementById("recordLineA");
+    const recordLineBEl = document.getElementById("recordLineB");
+    const nextStepTextEl = document.getElementById("nextStepText");
+    const currentFocusCardEl = document.getElementById("currentFocusCard");
+    const currentFocusTextEl = document.getElementById("currentFocusText");
+    const minimumCardEl = document.getElementById("minimumCard");
+    const essentialDoneEl = document.getElementById("essentialDone");
+    const essentialTotalEl = document.getElementById("essentialTotal");
+
+    const today = getDateKey(new Date());
+    let storageAvailable = true;
+    let state = loadJSON(`${storagePrefix}.tasks.${today}`, {});
+    let completedDates = new Set(loadJSON(`${storagePrefix}.completedDates`, []));
+
+    function getDateKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function shiftDate(key, offset) {
+      const [year, month, day] = key.split("-").map(Number);
+      const date = new Date(year, month - 1, day);
+      date.setDate(date.getDate() + offset);
+      return getDateKey(date);
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(`${storagePrefix}.tasks.${today}`, JSON.stringify(state));
+        localStorage.setItem(`${storagePrefix}.completedDates`, JSON.stringify([...completedDates].sort()));
+        storageAvailable = true;
+      } catch {
+        storageAvailable = false;
+        statusTextEl.textContent = "当前浏览器限制本地保存，本次勾选仍可临时使用";
+      }
+    }
+
+    function formatText(text) {
+      return text
+        .replaceAll("\n", "<br>")
+        .replaceAll("⭐", "<span class=\"star\">⭐</span>")
+        .replaceAll("👉 工作目标是“完成”，不是“证明自己”。", "<span class=\"quote\">👉 工作目标是“完成”，不是“证明自己”。</span>");
+    }
+
+    function getCurrentSectionKey(date = new Date()) {
+      const minutes = date.getHours() * 60 + date.getMinutes();
+      if (minutes < 8 * 60 + 30) return "morning";
+      if (minutes < 18 * 60 + 30) return "work";
+      return "evening_recover";
+    }
+
+    function getCurrentSection() {
+      const key = getCurrentSectionKey();
+      return tasks.find(section => section.key === key) || tasks[0];
+    }
+
+    function essentialItems() {
+      return checkableItems().filter(item => item.essential);
+    }
+
+    function taskDisplayText(text) {
+      return text.replaceAll("⭐", "").replaceAll("\n", " ").trim();
+    }
+
+    function sectionEntries(section) {
+      return section.groups.flatMap(group =>
+        group.items.map(item => ({
+          item,
+          group,
+          section,
+          checkable: isCheckable(item, section, group)
+        }))
+      );
+    }
+
+    function getNextStep(date = new Date()) {
+      const currentKey = getCurrentSectionKey(date);
+      if (currentKey === "work") {
+        return "现在：打工ing，认真做事，放松深呼吸";
+      }
+
+      const orderedSections = currentKey === "morning"
+        ? tasks.filter(section => section.key === "morning")
+        : tasks.filter(section => ["evening_recover", "reward", "sleep"].includes(section.key));
+
+      for (const section of orderedSections) {
+        const entries = sectionEntries(section);
+        const next = entries.find(entry => entry.checkable && !state[entry.item.id]);
+        if (next) return `现在：${taskDisplayText(next.item.text)}`;
+      }
+
+      return currentKey === "morning"
+        ? "现在：早上事项已完成"
+        : "现在：晚上事项已完成，收尾休息";
+    }
+
+    function render() {
+      todayTextEl.textContent = new Date().toLocaleDateString("zh-CN", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        weekday: "long"
+      });
+
+      const currentKey = getCurrentSectionKey();
+      sectionsEl.innerHTML = tasks.map(section => `
+        <section class="section ${section.key === currentKey ? "active" : ""}">
+          <div class="section-side">
+            ${section.key === currentKey ? `<div class="now-badge">当前</div>` : ""}
+            <div class="period">${section.period}</div>
+            ${section.core ? `<div class="core">${section.core.replaceAll("\n", "<br>")}</div>` : ""}
+          </div>
+          <div class="section-body">
+            ${section.groups.map(group => `
+              <div class="group">
+                <div>
+                  <div class="tag">${section.checkable === false || group.checkable === false ? "提醒" : "要做"}</div>
+                  <div class="tasks">
+                    ${group.items.map(item => {
+                      const checkable = isCheckable(item, section, group);
+                      return `
+                        ${checkable ? `
+                          <label class="task ${state[item.id] ? "done" : ""}">
+                            <input type="checkbox" data-task-id="${item.id}" ${state[item.id] ? "checked" : ""} />
+                            <span class="task-text">${formatText(item.text)}${item.essential ? `<span class="key-badge">关键</span>` : ""}</span>
+                          </label>
+                        ` : `
+                          <div class="reminder-item">
+                            <span class="task-text">${formatText(item.text)}</span>
+                          </div>
+                        `}
+                        ${item.note ? `<div class="task-note ${checkable ? "" : "reminder-note"}">${formatText(item.note)}</div>` : ""}
+                      `;
+                    }).join("")}
+                  </div>
+                </div>
+                <div class="meaning">
+                  ${group.meaning.length ? `<div class="tag">意义 / 作用</div>` : ""}
+                  ${group.meaning.map(line => `<p>${formatText(line)}</p>`).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+      `).join("");
+
+      sectionsEl.querySelectorAll("input[type='checkbox']").forEach(input => {
+        input.addEventListener("change", event => {
+          const id = event.currentTarget.dataset.taskId;
+          state[id] = event.currentTarget.checked;
+          if (!state[id]) delete state[id];
+          syncCompletion();
+          renderStats();
+          event.currentTarget.closest(".task").classList.toggle("done", event.currentTarget.checked);
+        });
+      });
+
+      renderStats();
+    }
+
+    function countDone() {
+      return checkableItems().filter(item => Boolean(state[item.id])).length;
+    }
+
+    function syncCompletion() {
+      const done = countDone();
+      if (done === totalTasks) {
+        completedDates.add(today);
+      } else {
+        completedDates.delete(today);
+      }
+      saveState();
+    }
+
+    function calculateStreak() {
+      let cursor = today;
+      let count = 0;
+      while (completedDates.has(cursor)) {
+        count += 1;
+        cursor = shiftDate(cursor, -1);
+      }
+      return count;
+    }
+
+    function renderStats() {
+      const done = countDone();
+      const percent = Math.round((done / totalTasks) * 100);
+      doneCountEl.textContent = done;
+      totalCountEl.textContent = totalTasks;
+      streakCountEl.textContent = calculateStreak();
+      progressFillEl.style.width = `${percent}%`;
+      const currentSection = getCurrentSection();
+      const essentials = essentialItems();
+      const essentialDone = essentials.filter(item => Boolean(state[item.id])).length;
+      nextStepTextEl.textContent = getNextStep();
+      currentFocusTextEl.textContent = `${currentSection.period}：${currentSection.focus}`;
+      essentialDoneEl.textContent = essentialDone;
+      essentialTotalEl.textContent = essentials.length;
+      minimumCardEl.classList.toggle("ready", essentialDone >= essentials.length);
+      currentFocusCardEl.classList.toggle("ready", currentSection.checkable === false);
+      recordLineAEl.textContent = `${today}：${done}/${totalTasks} 项`;
+      recordLineBEl.textContent = essentialDone >= essentials.length
+        ? "最低完成线已守住"
+        : `最低线还差 ${essentials.length - essentialDone} 个关键项`;
+      if (!storageAvailable) statusTextEl.textContent = "当前浏览器限制本地保存，本次勾选仍可临时使用";
+    }
+
+    document.getElementById("resetButton").addEventListener("click", () => {
+      if (!confirm("清空今天的全部勾选？")) return;
+      state = {};
+      completedDates.delete(today);
+      saveState();
+      render();
+      statusTextEl.textContent = "今日勾选已清空";
+      window.setTimeout(() => { statusTextEl.textContent = ""; }, 2200);
+    });
+
+    render();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
